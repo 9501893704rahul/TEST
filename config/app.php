@@ -55,6 +55,12 @@ return [
     'url' => env('APP_URL', '/home'),
     'stream_url' => env('STREAM_URL', 'https://streams.radiomast.io/jammin92_live'),
 
+    // Bluetooth/MediaSession Settings
+    'slogan_url' => env('SLOGAN_URL', ''),
+    'album_artwork_url' => env('ALBUM_ARTWORK_URL', ''),
+    'fallback_logo_url' => env('FALLBACK_LOGO_URL', ''),
+    'favicon_url' => env('FAVICON_URL', ''),
+
 
     /*
     |--------------------------------------------------------------------------

@@ -3,12 +3,25 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta charset="UTF-8">
-    <title>@yield('title', 'Radio Station | Listen Live')</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
 header('Content-Type: text/html; charset=utf-8');
+use App\Models\Footer;
+$footer = Footer::getFooter();
+$seo = $footer->seo_settings ?? [];
     @endphp
-    @if(file_exists(public_path('favicon.ico')))
+
+    {{-- Page Title - Station Name --}}
+    @if(!empty($seo['title']))
+        <title>{{ $seo['title'] }}</title>
+    @else
+        <title>{{ config('app.name') }}</title>
+    @endif
+
+    {{-- Favicon --}}
+    @if(config('app.favicon_url'))
+        <link rel="icon" type="image/png" href="{{ config('app.favicon_url') }}">
+    @elseif(file_exists(public_path('favicon.ico')))
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     @elseif(file_exists(public_path('favicon.png')))
         <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
@@ -23,21 +36,6 @@ header('Content-Type: text/html; charset=utf-8');
     <!-- In your main layout file (app.blade.php or similar) -->
     <link href="{{ asset('css/theme.css') }}?v={{ time() }}" rel="stylesheet">
     <!-- <link rel="stylesheet" href="{{ asset('css/app.css') }}"> -->
-
-
-    @php
-use App\Models\Footer;
-
-$footer = Footer::getFooter();
-$seo = $footer->seo_settings ?? [];
-    @endphp
-
-    {{-- Page Title --}}
-    @if(!empty($seo['title']))
-        <title>{{ $seo['title'] }}</title>
-    @else
-        <title>{{ config('app.name') }}</title>
-    @endif
 
     {{-- Meta Description --}}
     @if(!empty($seo['description']))
@@ -1950,6 +1948,73 @@ $seo = $footer->seo_settings ?? [];
         return false;
     }
 
+    // Global variables for Bluetooth/MediaSession
+    window.stationSlogan = '{{ config('app.name') }}';  // Default to station name
+    window.currentAlbumArtwork = null;
+
+    // Fetch station slogan from URL (for Bluetooth album field)
+    async function fetchStationSlogan() {
+        const sloganUrl = '{{ config('app.slogan_url') ?: '' }}';
+        if (!sloganUrl) {
+            console.log('📝 No slogan URL configured, using station name');
+            return;
+        }
+        try {
+            const response = await fetch(sloganUrl, { 
+                cache: 'no-cache',
+                headers: { 'Accept': 'text/plain' }
+            });
+            if (response.ok) {
+                const slogan = await response.text();
+                if (slogan && slogan.trim()) {
+                    window.stationSlogan = slogan.trim();
+                    console.log('📝 Loaded station slogan:', window.stationSlogan);
+                }
+            }
+        } catch (error) {
+            console.warn('⚠️ Could not fetch station slogan:', error);
+        }
+    }
+
+    // Fetch album artwork for current song (for Bluetooth display)
+    async function fetchAlbumArtwork(artist, title) {
+        const artworkBaseUrl = '{{ config('app.album_artwork_url') ?: '' }}';
+        const fallbackLogoUrl = '{{ config('app.fallback_logo_url') ?: '' }}';
+        
+        if (!artworkBaseUrl) {
+            // No artwork URL configured, use fallback logo
+            window.currentAlbumArtwork = fallbackLogoUrl || null;
+            console.log('🖼️ No artwork URL configured, using fallback logo');
+            return;
+        }
+        
+        try {
+            // Build artwork URL with artist and title parameters
+            const url = new URL(artworkBaseUrl);
+            url.searchParams.set('artist', artist || '');
+            url.searchParams.set('title', title || '');
+            
+            const response = await fetch(url.toString(), { cache: 'no-cache' });
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.artwork) {
+                    window.currentAlbumArtwork = data.artwork;
+                    console.log('🖼️ Loaded album artwork:', window.currentAlbumArtwork);
+                    return;
+                }
+            }
+        } catch (error) {
+            console.warn('⚠️ Could not fetch album artwork:', error);
+        }
+        
+        // Fallback to station logo
+        window.currentAlbumArtwork = fallbackLogoUrl || null;
+        console.log('🖼️ Using fallback logo for artwork');
+    }
+
+    // Fetch slogan on page load
+    fetchStationSlogan();
+
     // Main player initialization
     document.addEventListener('DOMContentLoaded', function() {
         console.log('DOM fully loaded, initializing player...');
@@ -2173,33 +2238,51 @@ $seo = $footer->seo_settings ?? [];
                 if ('mediaSession' in navigator) {
                     // Get absolute URL for artwork images
                     const baseUrl = window.location.origin;
-                    
-                    // Create MediaMetadata with song title, artist name, album (station name), and station logo
+
+                    // Get the cached slogan for album title (fetched on page load)
+                    const albumTitle = window.stationSlogan || '{{ config('app.name') }}';
+
+                    // Get fallback logo URL from config
+                    const fallbackLogoUrl = '{{ config('app.fallback_logo_url') ?: '' }}' || baseUrl + '/Landscape_Logo.png';
+
+                    // Build artwork array - use album art if available, otherwise fallback logo
+                    let artworkArray = [];
+                    if (window.currentAlbumArtwork) {
+                        // Use current song's album artwork
+                        artworkArray = [
+                            { src: window.currentAlbumArtwork, sizes: '512x512', type: 'image/png' },
+                            { src: window.currentAlbumArtwork, sizes: '256x256', type: 'image/png' },
+                            { src: window.currentAlbumArtwork, sizes: '128x128', type: 'image/png' }
+                        ];
+                    } else {
+                        // Fallback to station logo
+                        artworkArray = [
+                            { src: fallbackLogoUrl, sizes: '512x512', type: 'image/png' },
+                            { src: fallbackLogoUrl, sizes: '256x256', type: 'image/png' },
+                            { src: fallbackLogoUrl, sizes: '128x128', type: 'image/png' }
+                        ];
+                    }
+
+                    // Create MediaMetadata with song title, artist name, album (slogan), and artwork
                     navigator.mediaSession.metadata = new MediaMetadata({
                         title: title,                                    // Song title - shows in car stereo title field
                         artist: artist,                                  // Artist name - shows in car stereo artist field
-                        album: '{{ config('app.name') }}',              // Station name - shows in car stereo album field
-                        artwork: [
-                            // Use existing station logos for car stereo display
-                            { src: baseUrl + '/Landscape_Logo.png', sizes: '512x512', type: 'image/png' },
-                            { src: baseUrl + '/images/jamminlogotrans.png', sizes: '192x192', type: 'image/png' },
-                            { src: baseUrl + '/images/jammin92-logo.jpg', sizes: '96x96', type: 'image/jpeg' },
-                            { src: baseUrl + '/images/favicon.png', sizes: '64x64', type: 'image/png' }
-                        ]
+                        album: albumTitle,                               // Station slogan - shows in car stereo album field
+                        artwork: artworkArray
                     });
-                    
+
                     // Set up media session action handlers for car stereo controls
                     try {
                         navigator.mediaSession.setActionHandler('play', function() {
                             const audio = document.getElementById('live-audio');
                             if (audio) audio.play();
                         });
-                        
+
                         navigator.mediaSession.setActionHandler('pause', function() {
                             const audio = document.getElementById('live-audio');
                             if (audio) audio.pause();
                         });
-                        
+
                         // Handle stop action (common in car stereos)
                         navigator.mediaSession.setActionHandler('stop', function() {
                             const audio = document.getElementById('live-audio');
@@ -2212,21 +2295,21 @@ $seo = $footer->seo_settings ?? [];
                         // Some action handlers may not be supported
                         console.log('Some media session actions not supported:', actionError);
                     }
-                    
+
                     // Set playback state for car stereo
                     const audio = document.getElementById('live-audio');
                     if (audio && !audio.paused) {
                         navigator.mediaSession.playbackState = 'playing';
                     }
-                    
-                    console.log('📱 Updated Media Session API for Bluetooth/car stereo:', { title, artist, album: '{{ config('app.name') }}' });
+
+                    console.log('📱 Updated Media Session API for Bluetooth/car stereo:', { title, artist, album: albumTitle, artwork: artworkArray[0]?.src });
                 } else {
                     console.log('ℹ️ Media Session API not available');
                 }
             } catch (e) {
                 console.warn('⚠️ Error updating Media Session API:', e);
             }
-            
+
             // Make sure the player is visible
             if (stickyPlayer) {
                 stickyPlayer.style.display = 'flex';
@@ -3607,61 +3690,67 @@ $seo = $footer->seo_settings ?? [];
             function setupIOSAudio() {
                 const audio = document.getElementById('live-audio');
                 if (!audio) return;
-                
+
                 // iOS requires specific setup for external device metadata (Bluetooth/CarPlay)
                 audio.addEventListener('loadedmetadata', function() {
                     console.log('iOS: Audio metadata loaded - updating for Bluetooth/CarPlay');
-                    
+
                     // Force metadata update for iOS devices connected to Bluetooth/CarPlay
                     if ('mediaSession' in navigator) {
                         const artist = document.getElementById('current-artist')?.textContent || '{{ config("app.name") }}';
                         const title = document.getElementById('current-title')?.textContent || 'Live Stream';
                         const baseUrl = window.location.origin;
-                        
+                        const albumTitle = window.stationSlogan || '{{ config("app.name") }}';
+                        const fallbackLogoUrl = '{{ config("app.fallback_logo_url") ?: "" }}' || baseUrl + '/Landscape_Logo.png';
+                        const artworkUrl = window.currentAlbumArtwork || fallbackLogoUrl;
+
                         navigator.mediaSession.metadata = new MediaMetadata({
                             title: title,                           // Song title for car stereo
                             artist: artist,                         // Artist name for car stereo
-                            album: '{{ config("app.name") }}',     // Station name for album field
+                            album: albumTitle,                      // Station slogan for album field
                             artwork: [
-                                { src: baseUrl + '/Landscape_Logo.png', sizes: '512x512', type: 'image/png' },
-                                { src: baseUrl + '/images/jamminlogotrans.png', sizes: '192x192', type: 'image/png' },
-                                { src: baseUrl + '/images/favicon.png', sizes: '64x64', type: 'image/png' }
+                                { src: artworkUrl, sizes: '512x512', type: 'image/png' },
+                                { src: artworkUrl, sizes: '256x256', type: 'image/png' },
+                                { src: artworkUrl, sizes: '128x128', type: 'image/png' }
                             ]
                         });
-                        
-                        console.log('iOS: MediaSession metadata set for Bluetooth/CarPlay:', { title, artist });
+
+                        console.log('iOS: MediaSession metadata set for Bluetooth/CarPlay:', { title, artist, album: albumTitle });
                     }
                 });
-                
+
                 // Also update on play event for iOS
                 audio.addEventListener('play', function() {
                     if ('mediaSession' in navigator) {
                         navigator.mediaSession.playbackState = 'playing';
-                        
+
                         // Re-update metadata when playback starts (important for iOS Bluetooth)
                         const artist = document.getElementById('current-artist')?.textContent || '{{ config("app.name") }}';
                         const title = document.getElementById('current-title')?.textContent || 'Live Stream';
                         const baseUrl = window.location.origin;
-                        
+                        const albumTitle = window.stationSlogan || '{{ config("app.name") }}';
+                        const fallbackLogoUrl = '{{ config("app.fallback_logo_url") ?: "" }}' || baseUrl + '/Landscape_Logo.png';
+                        const artworkUrl = window.currentAlbumArtwork || fallbackLogoUrl;
+
                         navigator.mediaSession.metadata = new MediaMetadata({
                             title: title,
                             artist: artist,
-                            album: '{{ config("app.name") }}',
+                            album: albumTitle,
                             artwork: [
-                                { src: baseUrl + '/Landscape_Logo.png', sizes: '512x512', type: 'image/png' },
-                                { src: baseUrl + '/images/jamminlogotrans.png', sizes: '192x192', type: 'image/png' }
+                                { src: artworkUrl, sizes: '512x512', type: 'image/png' },
+                                { src: artworkUrl, sizes: '256x256', type: 'image/png' }
                             ]
                         });
                     }
                 });
-                
+
                 audio.addEventListener('pause', function() {
                     if ('mediaSession' in navigator) {
                         navigator.mediaSession.playbackState = 'paused';
                     }
                 });
             }
-            
+
             // Call setupIOSAudio to initialize Bluetooth/CarPlay metadata handling
             setupIOSAudio();
             
