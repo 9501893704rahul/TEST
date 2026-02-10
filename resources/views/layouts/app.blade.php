@@ -1097,6 +1097,9 @@ $seo = $footer->seo_settings ?? [];
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>
+        // Station name constant - properly escaped for JavaScript
+        window.STATION_NAME = "Jammin' 92";
+        
         // Cross-tab audio persistence functionality
         class AudioPersistenceManager {
             constructor() {
@@ -1935,9 +1938,9 @@ $seo = $footer->seo_settings ?? [];
                 artistElement.textContent = cleanArtist;
                 titleElement.textContent = cleanTitle;
                 
-                // Also update document title
+                // Also update document title - use the station name constant
                 try {
-                    document.title = @json(config('app.name'));
+                    document.title = window.STATION_NAME || "Jammin' 92";
                 } catch (e) {
                     console.warn('⚠️ Could not update document title:', e);
                 }
@@ -2226,9 +2229,9 @@ $seo = $footer->seo_settings ?? [];
                 return;
             }
             
-            // Update the document title
+            // Update the document title - use the station name constant
             try {
-                document.title = @json(config('app.name'));
+                document.title = window.STATION_NAME || "Jammin' 92";
                 console.log('📌 Updated document title');
             } catch (e) {
                 console.warn('⚠️ Could not update document title:', e);

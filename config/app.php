@@ -60,6 +60,10 @@ return [
     'album_artwork_url' => env('ALBUM_ARTWORK_URL', ''),
     'fallback_logo_url' => env('FALLBACK_LOGO_URL', ''),
     'favicon_url' => env('FAVICON_URL', ''),
+    
+    // Display limits
+    'concerts_display_limit' => env('CONCERTS_DISPLAY_LIMIT', 6),
+    'news_display_limit' => env('NEWS_DISPLAY_LIMIT', 6),
 
 
     /*

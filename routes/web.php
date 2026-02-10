@@ -518,6 +518,7 @@ Route::get('/api/news', [NewsController::class, 'getNews'])->name('api.news');
 Route::get('/api/uploaded-news', [NewsController::class, 'getUploadedNews'])->name('api.uploaded-news');
 Route::get('/api/news/pop-culture', [NewsController::class, 'getPopCultureNews'])->name('api.news.pop-culture');
 Route::get('/api/news/entertainment-headlines', [NewsController::class, 'getEntertainmentHeadlines'])->name('api.news.entertainment-headlines');
+Route::get('/api/album-artwork', [NewsController::class, 'getAlbumArtwork'])->name('api.album-artwork');
 
 // Debug route for uploaded news
 Route::get('/debug/uploaded-news', function () {

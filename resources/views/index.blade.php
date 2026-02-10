@@ -1296,7 +1296,12 @@
                         }
 
                         function displayConcerts(concerts) {
-                            console.log('Displaying concerts:', concerts.length);
+                            // Get display limit from config (default to 6)
+                            const displayLimit = {{ config('app.concerts_display_limit', 6) }};
+                            
+                            // Limit the number of concerts to display
+                            const limitedConcerts = concerts.slice(0, displayLimit);
+                            console.log('Displaying concerts:', limitedConcerts.length, 'of', concerts.length, '(limit:', displayLimit, ')');
 
                             const grid = document.getElementById('homepage-concerts-grid');
                             const noConcerts = document.getElementById('homepage-no-concerts');
@@ -1310,8 +1315,15 @@
                             if (error) error.style.display = 'none';
                             if (noConcerts) noConcerts.style.display = 'none';
 
+                            // Check if we have concerts to display
+                            if (limitedConcerts.length === 0) {
+                                if (noConcerts) noConcerts.style.display = 'block';
+                                grid.style.display = 'none';
+                                return;
+                            }
+
                             let html = '';
-                            concerts.forEach(concert => {
+                            limitedConcerts.forEach(concert => {
                                 html += '<div class="col-md-6 col-lg-4">';
                                 html += '<div class="card h-100">';
                                 html += '<img src="' + (concert.image || 'https://via.placeholder.com/300x200') +
