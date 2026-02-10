@@ -13,9 +13,9 @@ $seo = $footer->seo_settings ?? [];
 
     {{-- Page Title - Station Name --}}
     @if(!empty($seo['title']))
-        <title>{{ $seo['title'] }}</title>
+        <title>{!! html_entity_decode($seo['title'], ENT_QUOTES, 'UTF-8') !!}</title>
     @else
-        <title>{{ config('app.name') }}</title>
+        <title>{!! html_entity_decode(config('app.name', "Jammin' 92"), ENT_QUOTES, 'UTF-8') !!}</title>
     @endif
 
     {{-- Favicon --}}
@@ -1992,12 +1992,14 @@ $seo = $footer->seo_settings ?? [];
         }
         
         try {
-            // Build artwork URL with artist and title parameters
-            const url = new URL(artworkBaseUrl);
-            url.searchParams.set('artist', artist || '');
-            url.searchParams.set('title', title || '');
+            // Build artwork URL with artist and title parameters (works with relative paths)
+            let url = artworkBaseUrl;
+            const params = new URLSearchParams();
+            params.set('artist', artist || '');
+            params.set('title', title || '');
+            url += (url.includes('?') ? '&' : '?') + params.toString();
             
-            const response = await fetch(url.toString(), { cache: 'no-cache' });
+            const response = await fetch(url, { cache: 'no-cache' });
             if (response.ok) {
                 const data = await response.json();
                 if (data && data.artwork) {

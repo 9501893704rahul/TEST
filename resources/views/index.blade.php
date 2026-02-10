@@ -1310,15 +1310,23 @@
 
                             if (!grid) return;
 
-                            // IMPORTANT: Hide loading, error and "no concerts" messages FIRST before showing concerts
-                            if (loading) loading.style.display = 'none';
-                            if (error) error.style.display = 'none';
-                            if (noConcerts) noConcerts.style.display = 'none';
+                            // IMPORTANT: Hide ALL other elements FIRST - use !important to override any styles
+                            if (loading) {
+                                loading.style.cssText = 'display: none !important;';
+                            }
+                            if (error) {
+                                error.style.cssText = 'display: none !important;';
+                            }
+                            if (noConcerts) {
+                                noConcerts.style.cssText = 'display: none !important;';
+                            }
 
                             // Check if we have concerts to display
-                            if (limitedConcerts.length === 0) {
-                                if (noConcerts) noConcerts.style.display = 'block';
-                                grid.style.display = 'none';
+                            if (!limitedConcerts || limitedConcerts.length === 0) {
+                                if (noConcerts) {
+                                    noConcerts.style.cssText = 'display: block !important;';
+                                }
+                                grid.style.cssText = 'display: none !important;';
                                 return;
                             }
 
@@ -1344,8 +1352,7 @@
                             });
 
                             grid.innerHTML = html;
-                            grid.style.display = 'flex';
-                            grid.classList.add('flex-wrap');  // Ensure proper wrapping
+                            grid.style.cssText = 'display: flex !important; flex-wrap: wrap;';
                         }
 
                         // TRENDING ARTISTS SECTION COMMENTED OUT
