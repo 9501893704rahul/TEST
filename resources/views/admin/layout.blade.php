@@ -146,6 +146,7 @@
                     <li><a href="{{ route('admin.index') }}" class="{{ request()->is('admin') ? 'active' : '' }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
                     <li><a href="{{ route('admin.contests.index') }}" class="{{ request()->is('admin/contests*') ? 'active' : '' }}"><i class="fas fa-trophy"></i> Contests</a></li>
                     <li><a href="{{ route('admin.uploaded-news.index') }}" class="{{ request()->is('admin/uploaded-news*') ? 'active' : '' }}"><i class="fas fa-newspaper"></i> News</a></li>
+                    <li><a href="{{ route('admin.community-events.index') }}" class="{{ request()->is('admin/community-events*') ? 'active' : '' }}"><i class="fas fa-users"></i> Community Events</a></li>
                     <li><a href="{{ route('admin.ads.index') }}" class="{{ request()->is('admin/ads*') ? 'active' : '' }}"><i class="fas fa-ad"></i> Ads Management</a></li>
                     <li><a href="{{ route('admin.footer.index') }}" class="{{ request()->is('admin/footer*') ? 'active' : '' }}"><i class="fas fa-cog"></i> Appearance</a></li>
                     <li><a href="{{ route('admin.apis') }}" class="{{ request()->is('admin/apis*') ? 'active' : '' }}"><i class="fas fa-plug"></i> API Settings</a></li>

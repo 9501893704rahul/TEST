@@ -249,4 +249,125 @@ class NewsController extends Controller
         return view('news.uploaded-news', compact('news'));
     }
 
+    /**
+     * Get album artwork for a song using Last.fm API
+     * Used by Bluetooth/MediaSession for displaying artwork in car stereos
+     * 
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getAlbumArtwork(Request $request)
+    {
+        try {
+            $artist = $request->input('artist', '');
+            $title = $request->input('title', '');
+
+            if (empty($artist) || empty($title)) {
+                return response()->json([
+                    'success' => false,
+                    'artwork' => config('app.fallback_logo_url', ''),
+                    'message' => 'Artist and title are required'
+                ]);
+            }
+
+            // Create cache key
+            $cacheKey = 'album_artwork_' . md5($artist . '_' . $title);
+
+            // Check cache first (1 hour cache)
+            $cachedArtwork = Cache::get($cacheKey);
+            if ($cachedArtwork) {
+                return response()->json([
+                    'success' => true,
+                    'artwork' => $cachedArtwork,
+                    'source' => 'cache'
+                ]);
+            }
+
+            // Try Last.fm API
+            $artwork = $this->fetchAlbumArtworkFromLastFm($artist, $title);
+
+            if ($artwork) {
+                // Cache for 1 hour
+                Cache::put($cacheKey, $artwork, 3600);
+
+                return response()->json([
+                    'success' => true,
+                    'artwork' => $artwork,
+                    'source' => 'lastfm'
+                ]);
+            }
+
+            // Return fallback logo
+            $fallbackUrl = config('app.fallback_logo_url', '');
+            return response()->json([
+                'success' => true,
+                'artwork' => $fallbackUrl,
+                'source' => 'fallback'
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error fetching album artwork: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'artwork' => config('app.fallback_logo_url', ''),
+                'error' => 'Failed to fetch album artwork'
+            ]);
+        }
+    }
+
+    /**
+     * Fetch album artwork from Last.fm API
+     * 
+     * @param string $artist
+     * @param string $title
+     * @return string|null
+     */
+    private function fetchAlbumArtworkFromLastFm($artist, $title)
+    {
+        try {
+            // Last.fm API key (free API)
+            $apiKey = 'dec847bd55ec76fc4a2a2ce99ee801f2';
+
+            $response = Http::timeout(10)
+                ->get("https://ws.audioscrobbler.com/2.0/", [
+                    'method' => 'track.getInfo',
+                    'api_key' => $apiKey,
+                    'artist' => $artist,
+                    'track' => $title,
+                    'format' => 'json'
+                ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+
+                // Try to get album artwork from track info
+                if (isset($data['track']['album']['image'])) {
+                    $images = $data['track']['album']['image'];
+                    // Get the largest image (extralarge or large)
+                    foreach (array_reverse($images) as $image) {
+                        if (!empty($image['#text'])) {
+                            return $image['#text'];
+                        }
+                    }
+                }
+
+                // Fallback: try artist image
+                if (isset($data['track']['artist']['image'])) {
+                    $images = $data['track']['artist']['image'];
+                    foreach (array_reverse($images) as $image) {
+                        if (!empty($image['#text'])) {
+                            return $image['#text'];
+                        }
+                    }
+                }
+            }
+
+            return null;
+
+        } catch (\Exception $e) {
+            \Log::error('Last.fm API error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
 }

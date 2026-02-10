@@ -268,21 +268,34 @@ function fetchPopCultureNews() {
 function displayNewsArticles(articles) {
     const gridEl = document.getElementById('newsGrid');
     const dbGrid = document.getElementById('dbNewsGrid');
+    
+    // Get display limit from config (default to 6)
+    const displayLimit = {{ config('app.news_display_limit', 6) }};
 
     gridEl.innerHTML = '';
+
+    let totalItems = 0;
 
     // 1️⃣ Render DATABASE news first (admin news)
     if (dbGrid && dbGrid.children.length > 0) {
         Array.from(dbGrid.children).forEach(dbChild => {
-            gridEl.appendChild(dbChild.cloneNode(true));
+            if (totalItems < displayLimit) {
+                gridEl.appendChild(dbChild.cloneNode(true));
+                totalItems++;
+            }
         });
     }
 
-    // 2️⃣ Append API news AFTER database news
+    // 2️⃣ Append API news AFTER database news (up to limit)
     articles.forEach(article => {
-        const newsCard = createNewsCard(article);
-        gridEl.appendChild(newsCard);
+        if (totalItems < displayLimit) {
+            const newsCard = createNewsCard(article);
+            gridEl.appendChild(newsCard);
+            totalItems++;
+        }
     });
+    
+    console.log('Displaying news:', totalItems, 'items (limit:', displayLimit, ')');
     
     // Make sure all database news cards are visible and have same structure
     const allNewsCards = gridEl.querySelectorAll('.news-card');
