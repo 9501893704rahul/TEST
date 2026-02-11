@@ -35,6 +35,9 @@
         border-radius: 12px;
         overflow: hidden;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
     }
 
     .concert-card:hover {
@@ -44,6 +47,12 @@
 
     .concert-card .card-img-top {
         border-bottom: 3px solid #0d6efd;
+    }
+
+    .concert-card .card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
     }
 
     .concert-card .card-title {
@@ -59,6 +68,7 @@
         margin-bottom: 1rem;
     }
 
+    /* Push GET TICKETS button to bottom of card */
     .concert-card .btn-primary {
         background-color: #0d6efd;
         border-color: #0d6efd;
@@ -66,6 +76,7 @@
         padding: 0.5rem 1rem;
         font-weight: 500;
         transition: all 0.3s ease;
+        margin-top: auto;
     }
 
     .concert-card .btn-primary:hover {
@@ -83,6 +94,28 @@
         width: 16px;
         margin-right: 6px;
         color: #6c757d;
+    }
+    
+    /* Ensure all concert cards in a row have same height */
+    #homepage-concerts-grid .col-md-6,
+    #homepage-concerts-grid .col-lg-4 {
+        display: flex;
+    }
+    
+    #homepage-concerts-grid .card {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    #homepage-concerts-grid .card .card-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+    
+    #homepage-concerts-grid .card .btn-primary {
+        margin-top: auto;
     }
 
     /* Location Status Styles */

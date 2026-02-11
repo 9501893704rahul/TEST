@@ -236,12 +236,19 @@ function fetchPopCultureNews() {
             } else {
                 loadingEl.classList.add('d-none');
 
-                // Show DB news if API is empty
+                // Show DB news if API is empty (with limit)
                 const dbGrid = document.getElementById('dbNewsGrid');
                 if (dbGrid && dbGrid.children.length > 0) {
                     const gridEl = document.getElementById('newsGrid');
-                    gridEl.innerHTML = dbGrid.innerHTML;
+                    const displayLimit = {{ config('app.news_display_limit', 6) }};
+                    gridEl.innerHTML = '';
+                    // Only copy up to displayLimit items
+                    const dbChildren = Array.from(dbGrid.children);
+                    dbChildren.slice(0, displayLimit).forEach(child => {
+                        gridEl.appendChild(child.cloneNode(true));
+                    });
                     gridEl.classList.remove('d-none');
+                    console.log('DB news fallback: showing', Math.min(dbChildren.length, displayLimit), 'of', dbChildren.length, 'items (limit:', displayLimit, ')');
                 } else {
                     emptyEl.classList.remove('d-none');
                 }
@@ -251,12 +258,19 @@ function fetchPopCultureNews() {
         .catch(error => {
             console.error('Error fetching pop culture news:', error);
             loadingEl.classList.add('d-none');
-            // Fallback to DB news if API fails
+            // Fallback to DB news if API fails (with limit)
             const dbGrid = document.getElementById('dbNewsGrid');
             if (dbGrid && dbGrid.children.length > 0) {
                 const gridEl = document.getElementById('newsGrid');
-                gridEl.innerHTML = dbGrid.innerHTML;
+                const displayLimit = {{ config('app.news_display_limit', 6) }};
+                gridEl.innerHTML = '';
+                // Only copy up to displayLimit items
+                const dbChildren = Array.from(dbGrid.children);
+                dbChildren.slice(0, displayLimit).forEach(child => {
+                    gridEl.appendChild(child.cloneNode(true));
+                });
                 gridEl.classList.remove('d-none');
+                console.log('DB news fallback (error): showing', Math.min(dbChildren.length, displayLimit), 'of', dbChildren.length, 'items (limit:', displayLimit, ')');
             } else {
                 errorEl.classList.remove('d-none');
             }

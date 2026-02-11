@@ -19,8 +19,15 @@ class AdminAuthMiddleware
     {
         // Check if user is not authenticated
         if (!Auth::check()) {
-            // Store the intended URL for redirect after login
-            $request->session()->put('url.intended', $request->fullUrl());
+            // Store the intended URL for redirect after login (only if session is started)
+            try {
+                if ($request->hasSession()) {
+                    $request->session()->put('url.intended', $request->fullUrl());
+                }
+            } catch (\Exception $e) {
+                // Session not available, continue without storing intended URL
+                \Log::debug('AdminAuth: Could not store intended URL - ' . $e->getMessage());
+            }
             
             // Redirect to login page
             return redirect()->route('admin.login');

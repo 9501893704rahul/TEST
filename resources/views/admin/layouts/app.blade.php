@@ -47,13 +47,19 @@
                 </div>
                 <nav class="nav flex-column">
                     <a href="{{ route('admin.contests.index') }}" class="nav-link {{ request()->is('admin/contests*') ? 'active' : '' }}">
-                        <i class="fas fa-tachometer-alt"></i> Contests
+                        <i class="fas fa-trophy"></i> Contests
                     </a>
                     <a href="{{ route('admin.ads.index') }}" class="nav-link {{ request()->is('admin/ads*') ? 'active' : '' }}">
                         <i class="fas fa-ad"></i> Manage Ads
                     </a>
-                    <a href="{{ route('admin.contests.index') }}" class="nav-link {{ request()->is('admin/contests*') ? 'active' : '' }}">
-                        <i class="fas fa-trophy"></i> Contests
+                    <a href="{{ route('admin.uploaded-news.index') }}" class="nav-link {{ request()->is('admin/uploaded-news*') ? 'active' : '' }}">
+                        <i class="fas fa-newspaper"></i> Uploaded News
+                    </a>
+                    <a href="{{ route('admin.community-events.index') }}" class="nav-link {{ request()->is('admin/community-events*') ? 'active' : '' }}">
+                        <i class="fas fa-calendar-alt"></i> Community Events
+                    </a>
+                    <a href="{{ route('admin.footer.index') }}" class="nav-link {{ request()->is('admin/footer*') ? 'active' : '' }}">
+                        <i class="fas fa-shoe-prints"></i> Footer Settings
                     </a>
                     <a href="{{ route('admin.apis') }}" class="nav-link {{ request()->is('admin/apis*') ? 'active' : '' }}">
                         <i class="fas fa-cog"></i> API Settings
